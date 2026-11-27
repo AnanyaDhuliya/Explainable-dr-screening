@@ -1,0 +1,27 @@
+Model file: dr_model.pth (the model used by the website)
+Accuracy: 0.765
+Macro-F1: 0.601
+
+               precision    recall  f1-score   support
+
+        No DR      0.977     0.956     0.966       271
+         Mild      0.490     0.446     0.467        56
+     Moderate      0.733     0.660     0.695       150
+       Severe      0.326     0.517     0.400        29
+Proliferative      0.434     0.523     0.474        44
+
+     accuracy                          0.765       550
+    macro avg      0.592     0.620     0.601       550
+ weighted avg      0.783     0.765     0.772       550
+
+Confusion matrix (rows = actual, columns = predicted)
+[[259   9   3   0   0]
+ [  3  25  23   0   5]
+ [  1  15  99  21  14]
+ [  1   0   2  15  11]
+ [  1   2   8  10  23]]
+
+Referable DR: Caught 203, Missed 20, False alarms 31, Correctly cleared 296
+Sensitivity: 0.910, Specificity: 0.905
+
+Note: screening-support prototype, not clinically validated. One dataset (APTOS 2019), one split.
