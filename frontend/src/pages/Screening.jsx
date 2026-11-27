@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
-import { useLanguage } from "../i18n/LanguageContext";
 import { useNavigate } from "react-router-dom";
+import { useLanguage } from "../i18n/LanguageContext";
 
 const MAX_SIZE_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png"];
@@ -8,25 +8,26 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png"];
 function Screening() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
+  // "error" stores a translation key (or plain text), so it can be
+  // translated again whenever the language is switched
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
 
   function handleFile(selected) {
     setError("");
-    setResult(null);
     if (!selected) return;
 
     if (!ALLOWED_TYPES.includes(selected.type)) {
-      setError(t("screen.errType"));
+      setError("screen.errType");
       return;
     }
     if (selected.size > MAX_SIZE_MB * 1024 * 1024) {
-      setError(t("screen.errSize"));
+      setError("screen.errSize");
       return;
     }
 
@@ -45,7 +46,6 @@ function Screening() {
     if (!file) return;
     setLoading(true);
     setError("");
-    setResult(null);
 
     const formData = new FormData();
     formData.append("image", file);
@@ -56,13 +56,16 @@ function Screening() {
         body: formData,
       });
       const data = await response.json();
+
       if (!response.ok) {
-        setError(data.error || t("screen.errGeneric"));
+        const key = `err.${data.error_code}`;
+        // use the translation key if it exists, otherwise the backend text
+        setError(t(key) !== key ? key : data.error || "screen.errGeneric");
       } else {
-       navigate("/results", { state: { result: data, imageUrl: preview } });
+        navigate("/results", { state: { result: data, imageUrl: preview } });
       }
     } catch {
-      setError(t("screen.errServer"));
+      setError("screen.errServer");
     } finally {
       setLoading(false);
     }
@@ -73,7 +76,6 @@ function Screening() {
     setFile(null);
     setPreview(null);
     setError("");
-    setResult(null);
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -109,7 +111,9 @@ function Screening() {
         />
       </div>
 
-      {error && <div className="mt-4 p-3 bg-red-100 text-red-700 rounded">{error}</div>}
+      {error && (
+        <div className="mt-4 p-3 bg-red-100 text-red-700 rounded">{t(error)}</div>
+      )}
 
       {preview && (
         <div className="mt-6">
@@ -146,15 +150,6 @@ function Screening() {
         <div className="mt-6 flex items-center justify-center gap-3 text-teal-700">
           <div className="h-6 w-6 border-4 border-teal-700 border-t-transparent rounded-full animate-spin"></div>
           <span>{t("screen.processing")}</span>
-        </div>
-      )}
-
-      {result && (
-        <div className="mt-6 p-4 bg-green-100 text-green-800 rounded">
-          <p>{t("screen.received")}</p>
-          <p className="text-sm mt-1">
-            {t("screen.imageSize")}: {result.width} x {result.height} {t("screen.pixels")}
-          </p>
         </div>
       )}
     </div>

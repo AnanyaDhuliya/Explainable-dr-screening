@@ -1,7 +1,7 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from PIL import Image
-
+from quality import MESSAGES, check_quality
 from model_service import predict_with_heatmap
 
 app = Flask(__name__)
@@ -57,6 +57,14 @@ def analyze():
     if width < 200 or height < 200:
         return jsonify({"error": "Image is too small. Use at least 200 x 200 pixels.", "error_code": "too_small"}), 400
 
+    # 5. Is the photo good enough to analyze?
+    quality = check_quality(image)
+    if quality["problem"]:
+        return jsonify({
+            "error": MESSAGES[quality["problem"]],
+            "error_code": quality["problem"],
+        }), 400
+        
     # 5. Run the model
     result = predict_with_heatmap(image)
     result.update({
