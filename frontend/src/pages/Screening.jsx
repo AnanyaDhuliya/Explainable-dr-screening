@@ -1,11 +1,13 @@
 import { useState, useRef } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useNavigate } from "react-router-dom";
 
 const MAX_SIZE_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png"];
 
 function Screening() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState("");
@@ -57,7 +59,7 @@ function Screening() {
       if (!response.ok) {
         setError(data.error || t("screen.errGeneric"));
       } else {
-        setResult(data);
+       navigate("/results", { state: { result: data, imageUrl: preview } });
       }
     } catch {
       setError(t("screen.errServer"));

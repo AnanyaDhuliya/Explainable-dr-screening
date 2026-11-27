@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { translations } from "./translations";
 import { extra } from "./extra";
+import { resultsText } from "./results";
 
 // Combine the original text with the extra text
 const dictionary = {
-  en: { ...translations.en, ...extra.en },
-  hi: { ...translations.hi, ...extra.hi },
+  en: { ...translations.en, ...extra.en, ...resultsText.en },
+  hi: { ...translations.hi, ...extra.hi, ...resultsText.hi },
 };
 
 const LanguageContext = createContext(null);
