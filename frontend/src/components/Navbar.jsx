@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { NavLink, Link } from "react-router-dom";
-import { Eye, Menu, X, Languages } from "lucide-react";
+import { NavLink, Link, useNavigate } from "react-router-dom";
+import { Eye, Menu, X, Languages, LogOut, LogIn } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useAuth } from "../state/AuthContext";
+import { useAppState } from "../state/AppState";
 
 const links = [
   { to: "/", key: "nav.home" },
-  { to: "/screening", key: "nav.screening" },
-  { to: "/results", key: "nav.results" },
-  { to: "/history", key: "nav.history" },
+  { to: "/screening", key: "nav.screening", auth: true },
+  { to: "/results", key: "nav.results", auth: true },
+  { to: "/history", key: "nav.history", auth: true },
   { to: "/about", key: "nav.about" },
 ];
 
@@ -21,9 +23,24 @@ const linkClass = ({ isActive }) =>
 function Navbar() {
   const [open, setOpen] = useState(false);
   const { lang, setLang, t } = useLanguage();
+  const { user, logout } = useAuth();
+  const { setFile, setPreview, setResult } = useAppState();
+  const navigate = useNavigate();
+
+  const visible = links.filter((l) => !l.auth || user);
+
+  async function handleLogout() {
+    await logout();
+    // clear patient data held in memory
+    setFile(null);
+    setPreview(null);
+    setResult(null);
+    setOpen(false);
+    navigate("/login");
+  }
 
   return (
-   <header className="print:hidden sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200">
+    <header className="print:hidden sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg text-slate-900">
           <span className="bg-teal-600 text-white p-1.5 rounded-lg">
@@ -33,7 +50,7 @@ function Navbar() {
         </Link>
 
         <nav className="hidden md:flex gap-1">
-          {links.map((link) => (
+          {visible.map((link) => (
             <NavLink key={link.to} to={link.to} className={linkClass}>
               {t(link.key)}
             </NavLink>
@@ -41,6 +58,12 @@ function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {user && (
+            <span className="hidden lg:block text-sm text-slate-600 max-w-40 truncate">
+              {user.name}
+            </span>
+          )}
+
           <button
             onClick={() => setLang(lang === "en" ? "hi" : "en")}
             className="flex items-center gap-1.5 border border-slate-300 rounded-md px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
@@ -49,6 +72,22 @@ function Navbar() {
             <Languages size={16} />
             {t("lang.switch")}
           </button>
+
+          {user ? (
+            <button
+              onClick={handleLogout}
+              className="hidden sm:flex items-center gap-1.5 border border-slate-300 rounded-md px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
+            >
+              <LogOut size={16} /> {t("auth.logout")}
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="hidden sm:flex items-center gap-1.5 bg-teal-600 text-white rounded-md px-3 py-1.5 text-sm font-medium hover:bg-teal-700"
+            >
+              <LogIn size={16} /> {t("auth.loginBtn")}
+            </Link>
+          )}
 
           <button
             className="md:hidden p-2 rounded-md hover:bg-slate-100"
@@ -62,7 +101,7 @@ function Navbar() {
 
       {open && (
         <nav className="md:hidden border-t border-slate-200 bg-white px-4 py-2 flex flex-col">
-          {links.map((link) => (
+          {visible.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
@@ -72,6 +111,22 @@ function Navbar() {
               {t(link.key)}
             </NavLink>
           ))}
+          {user ? (
+            <button
+              onClick={handleLogout}
+              className="text-left px-3 py-2 text-sm font-medium text-red-600"
+            >
+              {t("auth.logout")}
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => setOpen(false)}
+              className="px-3 py-2 text-sm font-medium text-teal-700"
+            >
+              {t("auth.loginBtn")}
+            </Link>
+          )}
         </nav>
       )}
     </header>

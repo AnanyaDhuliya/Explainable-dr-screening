@@ -4,6 +4,14 @@ from flask import Flask, jsonify, request, send_file
 from flask_cors import CORS
 from PIL import Image
 
+from auth import (
+    current_user,
+    init_auth,
+    login_required,
+    register_auth_routes,
+    set_created_by,
+    staff_label,
+)
 from database import (
     delete_screening,
     get_screening,
@@ -16,13 +24,24 @@ from model_service import predict_with_heatmap
 from quality import MESSAGES, check_quality
 
 app = Flask(__name__)
-CORS(app)
+# Only our own frontend may call the API, and only with cookies
+CORS(app, origins=["http://localhost:5173"], supports_credentials=True)
 
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png"}
 LOW_CONFIDENCE = 0.5
 
 init_db()
+init_auth()
+register_auth_routes(app)
+
+
+@app.after_request
+def no_cache(response):
+    # patient data must not be stored in the browser cache
+    if request.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def recommendation_level(pred, probs):
@@ -56,25 +75,22 @@ def health():
 
 
 @app.route("/api/analyze", methods=["POST"])
+@login_required
 def analyze():
-    # 1. Was a file sent?
     if "image" not in request.files:
         return jsonify({"error": "No image was uploaded.", "error_code": "no_image"}), 400
     file = request.files["image"]
     if file.filename == "":
         return jsonify({"error": "No file was selected.", "error_code": "no_file"}), 400
 
-    # 2. Patient details and consent
     patient, problem = clean_patient(request.form)
     if problem:
         return jsonify({"error": "Invalid patient details.", "error_code": problem}), 400
 
-    # 3. Is the extension allowed?
     extension = file.filename.rsplit(".", 1)[-1].lower()
     if extension not in ALLOWED_EXTENSIONS:
         return jsonify({"error": "Only JPG and PNG images are allowed.", "error_code": "bad_type"}), 400
 
-    # 4. Is it a real, readable image?
     try:
         Image.open(file.stream).verify()
         file.stream.seek(0)
@@ -84,16 +100,13 @@ def analyze():
     except Exception:
         return jsonify({"error": "The file is not a valid image.", "error_code": "invalid_image"}), 400
 
-    # 5. Big enough?
     if width < 200 or height < 200:
         return jsonify({"error": "Image is too small. Use at least 200 x 200 pixels.", "error_code": "too_small"}), 400
 
-    # 6. Good enough to analyze?
     quality = check_quality(image)
     if quality["problem"]:
         return jsonify({"error": MESSAGES[quality["problem"]], "error_code": quality["problem"]}), 400
 
-    # 7. Run the model
     result = predict_with_heatmap(image)
     result.update({
         "status": "ok",
@@ -103,17 +116,19 @@ def analyze():
         "height": height,
     })
 
-    # 8. Save the record, the patient details and the images
     result["screening_id"] = save_screening(result, patient, image)
+    set_created_by(result["screening_id"], staff_label(current_user()))
     return jsonify(result)
 
 
 @app.route("/api/history")
+@login_required
 def history():
     return jsonify({"status": "ok", "screenings": list_screenings()})
 
 
 @app.route("/api/history/<screening_id>")
+@login_required
 def history_item(screening_id):
     item = get_screening(screening_id)
     if item is None:
@@ -122,6 +137,7 @@ def history_item(screening_id):
 
 
 @app.route("/api/history/<screening_id>", methods=["DELETE"])
+@login_required
 def history_delete(screening_id):
     if not delete_screening(screening_id):
         return jsonify({"error": "Screening not found.", "error_code": "not_found"}), 404
@@ -129,6 +145,7 @@ def history_delete(screening_id):
 
 
 @app.route("/api/history/<screening_id>/image/<kind>")
+@login_required
 def history_image(screening_id, kind):
     path = image_path(screening_id, kind)
     if path is None:

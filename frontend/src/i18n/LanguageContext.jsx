@@ -5,16 +5,17 @@ import { resultsText } from "./results";
 import { historyText } from "./history";
 import { explainText } from "./explain";
 import { patientText } from "./patient";
+import { authText } from "./auth";
 
-// patientText comes last, so its newer wording overrides older keys
+// later files override earlier keys
 const dictionary = {
   en: {
-    ...translations.en, ...extra.en, ...resultsText.en,
-    ...historyText.en, ...explainText.en, ...patientText.en,
+    ...translations.en, ...extra.en, ...resultsText.en, ...historyText.en,
+    ...explainText.en, ...patientText.en, ...authText.en,
   },
   hi: {
-    ...translations.hi, ...extra.hi, ...resultsText.hi,
-    ...historyText.hi, ...explainText.hi, ...patientText.hi,
+    ...translations.hi, ...extra.hi, ...resultsText.hi, ...historyText.hi,
+    ...explainText.hi, ...patientText.hi, ...authText.hi,
   },
 };
 

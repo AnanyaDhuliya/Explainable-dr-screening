@@ -4,8 +4,9 @@ import { ArrowLeft, Printer } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import { SEVERITY_STYLES } from "../components/severityStyles";
 import RetinaIllustration from "../components/RetinaIllustration";
+import { API, apiFetch } from "../api";
 
-const API = "http://127.0.0.1:5000";
+// const API = "http://127.0.0.1:5000";
 
 function Row({ label, value }) {
   return (
@@ -107,7 +108,10 @@ function Report() {
   const [status, setStatus] = useState("loading"); // loading | ok | error
 
   useEffect(() => {
-    fetch(`${API}/api/history/${id}`)
+    // fetch(`${API}/api/history/${id}`)
+
+
+    apiFetch(`/api/history/${id}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
         setItem(d.screening);
@@ -167,6 +171,7 @@ function Report() {
           <Row label={t("rep.phone")} value={item.patient_phone} />
           <Row label={t("rep.id")} value={item.id} />
           <Row label={t("rep.date")} value={date} />
+          <Row label={t("rep.by")} value={item.created_by} />
         </section>
 
         <section className="mt-5 print:break-inside-avoid">

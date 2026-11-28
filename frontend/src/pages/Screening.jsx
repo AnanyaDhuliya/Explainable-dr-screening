@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useAppState } from "../state/AppState";
+import { apiFetch } from "../api";
 
 const MAX_SIZE_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png"];
@@ -58,7 +59,7 @@ function Screening() {
     formData.append("consent", consent ? "true" : "false");
 
     try {
-      const response = await fetch("http://127.0.0.1:5000/api/analyze", {
+      const response = await apiFetch("/api/analyze", {
         method: "POST",
         body: formData,
       });
