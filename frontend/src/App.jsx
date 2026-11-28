@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import Screening from "./pages/Screening";
 import Results from "./pages/Results";
 import History from "./pages/History";
+import Report from "./pages/Report";
 import About from "./pages/About";
 
 function App() {
@@ -22,6 +23,7 @@ function App() {
                 <Route path="/screening" element={<Screening />} />
                 <Route path="/results" element={<Results />} />
                 <Route path="/history" element={<History />} />
+                <Route path="/report/:id" element={<Report />} />
                 <Route path="/about" element={<About />} />
               </Routes>
             </main>

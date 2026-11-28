@@ -14,7 +14,6 @@ const ADVICE = {
 function ExplanationPanel({ result }) {
   const { t } = useLanguage();
 
-  // find the next closest level
   const order = result.probabilities
     .map((p, i) => ({ p, i }))
     .sort((a, b) => b.p - a.p);
@@ -38,7 +37,6 @@ function ExplanationPanel({ result }) {
       </h2>
       <p className="mt-1 text-sm text-slate-600">{t("ex.intro")}</p>
 
-      {/* Evidence numbers */}
       <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
         <div className={card}>
           <p className="text-slate-500">{t("ex.cardConf")}</p>
@@ -68,27 +66,19 @@ function ExplanationPanel({ result }) {
         {sureText}
       </p>
 
-      {/* 1. Where the AI looked */}
       <h3 className="mt-6 font-semibold text-slate-900">{t("ex.where")}</h3>
       <div className="mt-2 grid md:grid-cols-2 gap-4 items-center">
         <img src={result.focus_box} alt="" className="mx-auto max-h-64 rounded border" />
         <p className="text-sm text-slate-700">{t("ex.whereText").replace("{region}", region)}</p>
       </div>
 
-      {/* 2. Zoom */}
       <h3 className="mt-6 font-semibold text-slate-900">{t("ex.zoom")}</h3>
       <p className="mt-1 text-sm text-slate-700">{t("ex.zoomText")}</p>
       <div className="mt-2 grid grid-cols-2 gap-4">
         <img src={result.focus_zoom} alt="" className="mx-auto max-h-56 rounded border" />
-        <div
-          className="mx-auto h-56 w-56 rounded border bg-slate-100 overflow-hidden relative"
-          aria-hidden="true"
-        >
-          <img src={result.heatmap} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />
-        </div>
+        <img src={result.focus_zoom_heat} alt="" className="mx-auto max-h-56 rounded border" />
       </div>
 
-      {/* 3. What this level looks like */}
       <h3 className="mt-6 font-semibold text-slate-900">{t("ex.look")}</h3>
       <p className="mt-1 text-sm text-slate-700">
         {t("ex.lookText").replace("{level}", result.prediction)}
@@ -101,7 +91,6 @@ function ExplanationPanel({ result }) {
         </div>
       </div>
 
-      {/* How to check */}
       <div className="mt-6 bg-slate-50 rounded-lg p-4 text-sm text-slate-700">
         <p className="font-semibold text-slate-900">{t("ex.checkTitle")}</p>
         <ul className="mt-2 list-disc ml-5 space-y-1">
@@ -204,7 +193,7 @@ function Results() {
         </div>
       </div>
 
-      {/* New: evidence behind the result (only for fresh results) */}
+      {/* Evidence behind the result (only for fresh results) */}
       {result.focus_zoom && <ExplanationPanel result={result} />}
 
       {result.low_confidence && (
@@ -220,9 +209,18 @@ function Results() {
 
       <p className="mt-4 text-xs text-slate-500">{t("res.disclaimer")}</p>
 
+      {screeningId && !fromHistory && (
+        <Link
+          to={`/report/${screeningId}`}
+          className="mt-4 mr-3 inline-flex items-center bg-teal-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-teal-700"
+        >
+          {t("res.printReport")}
+        </Link>
+      )}
+
       <Link
         to={fromHistory ? "/history" : "/screening"}
-        className="mt-6 inline-flex items-center gap-2 border border-slate-300 bg-white px-6 py-3 rounded-lg font-semibold hover:bg-slate-100"
+        className="mt-4 inline-flex items-center gap-2 border border-slate-300 bg-white px-6 py-3 rounded-lg font-semibold hover:bg-slate-100"
       >
         <ArrowLeft size={18} /> {fromHistory ? t("hist.back") : t("res.another")}
       </Link>

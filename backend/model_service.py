@@ -103,7 +103,7 @@ def predict_with_heatmap(img: Image.Image) -> dict:
     base = np.asarray(small, dtype=np.float32)
     blend = (0.55 * base + 0.45 * heat).astype(np.uint8)
 
-    # --- Evidence for the explanation panel ---
+    # --- Evidence for the explanation panel and the report ---
     gray = np.asarray(small.convert("L"), dtype=np.float32)
     retina = gray > 25                                   # not the black background
     hot_share = float(((c > 0.5) & retina).sum() / max(int(retina.sum()), 1))
@@ -115,6 +115,9 @@ def predict_with_heatmap(img: Image.Image) -> dict:
     x1, y1 = x0 + 2 * half, y0 + 2 * half
 
     zoom = small.crop((x0, y0, x1, y1)).resize((320, 320), Image.Resampling.LANCZOS)
+    zoom_heat = Image.fromarray(blend).crop((x0, y0, x1, y1)).resize(
+        (320, 320), Image.Resampling.LANCZOS
+    )
 
     boxed = small.resize((448, 448), Image.Resampling.LANCZOS)
     ImageDraw.Draw(boxed).rectangle(
@@ -129,6 +132,7 @@ def predict_with_heatmap(img: Image.Image) -> dict:
         "heatmap": _data_url(Image.fromarray(blend)),
         "focus_box": _data_url(boxed),
         "focus_zoom": _data_url(zoom),
+        "focus_zoom_heat": _data_url(zoom_heat),
         "focus_region": _region_name(int(px), int(py)),
         "hot_share": round(hot_share, 3),
     }

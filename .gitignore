@@ -5,3 +5,4 @@ data/
 *.pth
 .env
 *.db
+backend/records/

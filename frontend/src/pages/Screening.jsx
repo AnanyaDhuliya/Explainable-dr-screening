@@ -11,6 +11,11 @@ function Screening() {
   const navigate = useNavigate();
   const { file, setFile, preview, setPreview, setResult } = useAppState();
 
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [age, setAge] = useState("");
+  const [consent, setConsent] = useState(false);
+
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -47,6 +52,10 @@ function Screening() {
 
     const formData = new FormData();
     formData.append("image", file);
+    formData.append("patient_name", name);
+    formData.append("patient_phone", phone);
+    formData.append("patient_age", age);
+    formData.append("consent", consent ? "true" : "false");
 
     try {
       const response = await fetch("http://127.0.0.1:5000/api/analyze", {
@@ -60,6 +69,10 @@ function Screening() {
         setError(t(key) !== key ? key : data.error || "screen.errGeneric");
       } else {
         setResult({ ...data, imageUrl: preview });
+        setName("");
+        setPhone("");
+        setAge("");
+        setConsent(false);
         navigate("/results");
       }
     } catch {
@@ -77,9 +90,60 @@ function Screening() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  const inputClass =
+    "mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500";
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       <h1 className="text-2xl font-bold text-teal-800 mb-2">{t("screen.title")}</h1>
+
+      {/* Patient details */}
+      <section className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm mb-6">
+        <h2 className="font-semibold text-slate-900">{t("pat.title")}</h2>
+        <div className="mt-3 grid sm:grid-cols-3 gap-4">
+          <label className="text-sm text-slate-700 sm:col-span-2">
+            {t("pat.name")}
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={80}
+              className={inputClass}
+            />
+          </label>
+          <label className="text-sm text-slate-700">
+            {t("pat.age")}
+            <input
+              type="text"
+              inputMode="numeric"
+              value={age}
+              onChange={(e) => setAge(e.target.value)}
+              maxLength={3}
+              className={inputClass}
+            />
+          </label>
+          <label className="text-sm text-slate-700 sm:col-span-3">
+            {t("pat.phone")}
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              maxLength={16}
+              className={inputClass}
+            />
+          </label>
+        </div>
+        <label className="mt-4 flex gap-3 items-start text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-1 h-4 w-4"
+          />
+          {t("pat.consent")}
+        </label>
+        <p className="mt-3 text-xs text-slate-500">{t("pat.privacy")}</p>
+      </section>
 
       <ul className="list-disc ml-6 text-gray-700 mb-6 space-y-1">
         <li>{t("screen.tip1")}</li>
