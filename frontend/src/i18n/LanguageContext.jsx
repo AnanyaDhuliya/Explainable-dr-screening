@@ -2,13 +2,12 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { translations } from "./translations";
 import { extra } from "./extra";
 import { resultsText } from "./results";
+import { historyText } from "./history";
 
 const dictionary = {
-  en: { ...translations.en, ...extra.en, ...resultsText.en },
-  hi: { ...translations.hi, ...extra.hi, ...resultsText.hi },
+  en: { ...translations.en, ...extra.en, ...resultsText.en, ...historyText.en },
+  hi: { ...translations.hi, ...extra.hi, ...resultsText.hi, ...historyText.hi },
 };
-
-
 
 const LanguageContext = createContext(null);
 

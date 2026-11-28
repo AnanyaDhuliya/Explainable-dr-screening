@@ -1,8 +1,10 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from PIL import Image
-from quality import MESSAGES, check_quality
+
+from database import get_screening, init_db, list_screenings, save_screening
 from model_service import predict_with_heatmap
+from quality import MESSAGES, check_quality
 
 app = Flask(__name__)
 CORS(app)
@@ -13,8 +15,11 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png"}
 LOW_CONFIDENCE = 0.5   # below this, the app warns the user
 
+init_db()   # creates screenings.db the first time
+
 
 def recommendation_level(pred, probs):
+    # Severe + Proliferative probability >= 0.30 -> urgent, even if the top class is lower
     severe_risk = probs[3] + probs[4]
     if pred >= 3 or severe_risk >= 0.30:
         return "red"
@@ -53,7 +58,7 @@ def analyze():
     except Exception:
         return jsonify({"error": "The file is not a valid image.", "error_code": "invalid_image"}), 400
 
-    # 4. Is it big enough to be a useful retinal photo?
+    # 4. Is it big enough?
     if width < 200 or height < 200:
         return jsonify({"error": "Image is too small. Use at least 200 x 200 pixels.", "error_code": "too_small"}), 400
 
@@ -64,17 +69,33 @@ def analyze():
             "error": MESSAGES[quality["problem"]],
             "error_code": quality["problem"],
         }), 400
-        
-    # 5. Run the model
+
+    # 6. Run the model
     result = predict_with_heatmap(image)
     result.update({
         "status": "ok",
         "low_confidence": result["confidence"] < LOW_CONFIDENCE,
-       "recommendation_level": recommendation_level(result["prediction"], result["probabilities"]),
+        "recommendation_level": recommendation_level(result["prediction"], result["probabilities"]),
         "width": width,
         "height": height,
     })
+
+    # 7. Save a minimal record (no image, no name)
+    result["screening_id"] = save_screening(result)
     return jsonify(result)
+
+
+@app.route("/api/history")
+def history():
+    return jsonify({"status": "ok", "screenings": list_screenings()})
+
+
+@app.route("/api/history/<screening_id>")
+def history_item(screening_id):
+    item = get_screening(screening_id)
+    if item is None:
+        return jsonify({"error": "Screening not found.", "error_code": "not_found"}), 404
+    return jsonify({"status": "ok", "screening": item})
 
 
 @app.errorhandler(413)

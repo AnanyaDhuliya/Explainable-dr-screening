@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useAppState } from "../state/AppState";
 
 const MAX_SIZE_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png"];
@@ -8,11 +9,8 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png"];
 function Screening() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const { file, setFile, preview, setPreview, setResult } = useAppState();
 
-  const [file, setFile] = useState(null);
-  const [preview, setPreview] = useState(null);
-  // "error" stores a translation key (or plain text), so it can be
-  // translated again whenever the language is switched
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -59,10 +57,10 @@ function Screening() {
 
       if (!response.ok) {
         const key = `err.${data.error_code}`;
-        // use the translation key if it exists, otherwise the backend text
         setError(t(key) !== key ? key : data.error || "screen.errGeneric");
       } else {
-        navigate("/results", { state: { result: data, imageUrl: preview } });
+        setResult({ ...data, imageUrl: preview });
+        navigate("/results");
       }
     } catch {
       setError("screen.errServer");
