@@ -3,10 +3,11 @@ import { translations } from "./translations";
 import { extra } from "./extra";
 import { resultsText } from "./results";
 import { historyText } from "./history";
+import { explainText } from "./explain";
 
 const dictionary = {
-  en: { ...translations.en, ...extra.en, ...resultsText.en, ...historyText.en },
-  hi: { ...translations.hi, ...extra.hi, ...resultsText.hi, ...historyText.hi },
+  en: { ...translations.en, ...extra.en, ...resultsText.en, ...historyText.en, ...explainText.en },
+  hi: { ...translations.hi, ...extra.hi, ...resultsText.hi, ...historyText.hi, ...explainText.hi },
 };
 
 const LanguageContext = createContext(null);

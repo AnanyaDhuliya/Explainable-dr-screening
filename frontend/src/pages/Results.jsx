@@ -1,8 +1,9 @@
 import { Link, useLocation } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, CalendarClock, ArrowLeft } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CalendarClock, ArrowLeft, Search } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useAppState } from "../state/AppState";
 import { SEVERITY_STYLES } from "../components/severityStyles";
+import RetinaIllustration from "../components/RetinaIllustration";
 
 const ADVICE = {
   green: { Icon: CheckCircle2, box: "bg-green-50 border-green-300 text-green-900" },
@@ -10,12 +11,116 @@ const ADVICE = {
   red: { Icon: AlertTriangle, box: "bg-red-50 border-red-300 text-red-900" },
 };
 
+function ExplanationPanel({ result }) {
+  const { t } = useLanguage();
+
+  // find the next closest level
+  const order = result.probabilities
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => b.p - a.p);
+  const top = order[0];
+  const next = order[1];
+  const margin = top.p - next.p;
+
+  const nameA = t(`sev.${top.i}.name`);
+  const nameB = t(`sev.${next.i}.name`);
+  const region = t(`ex.region.${result.focus_region}`);
+  const sureText = (margin >= 0.4 ? t("ex.sureStrong") : t("ex.sureClose"))
+    .replace("{a}", nameA)
+    .replace("{b}", nameB);
+
+  const card = "bg-slate-50 rounded-lg p-3";
+
+  return (
+    <section className="mt-6 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <h2 className="flex items-center gap-2 text-lg font-bold text-teal-800">
+        <Search size={20} /> {t("ex.title")}
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">{t("ex.intro")}</p>
+
+      {/* Evidence numbers */}
+      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+        <div className={card}>
+          <p className="text-slate-500">{t("ex.cardConf")}</p>
+          <p className="font-bold text-slate-900">{Math.round(result.confidence * 100)}%</p>
+        </div>
+        <div className={card}>
+          <p className="text-slate-500">{t("ex.cardNext")}</p>
+          <p className="font-bold text-slate-900">
+            {nameB} ({Math.round(next.p * 100)}%)
+          </p>
+        </div>
+        <div className={card}>
+          <p className="text-slate-500">{t("ex.cardArea")}</p>
+          <p className="font-bold text-slate-900">{region}</p>
+        </div>
+        <div className={card}>
+          <p className="text-slate-500">{t("ex.cardShare")}</p>
+          <p className="font-bold text-slate-900">{Math.round(result.hot_share * 100)}%</p>
+        </div>
+      </div>
+
+      <p
+        className={`mt-4 text-sm rounded-lg p-3 ${
+          margin >= 0.4 ? "bg-teal-50 text-teal-900" : "bg-amber-50 text-amber-900"
+        }`}
+      >
+        {sureText}
+      </p>
+
+      {/* 1. Where the AI looked */}
+      <h3 className="mt-6 font-semibold text-slate-900">{t("ex.where")}</h3>
+      <div className="mt-2 grid md:grid-cols-2 gap-4 items-center">
+        <img src={result.focus_box} alt="" className="mx-auto max-h-64 rounded border" />
+        <p className="text-sm text-slate-700">{t("ex.whereText").replace("{region}", region)}</p>
+      </div>
+
+      {/* 2. Zoom */}
+      <h3 className="mt-6 font-semibold text-slate-900">{t("ex.zoom")}</h3>
+      <p className="mt-1 text-sm text-slate-700">{t("ex.zoomText")}</p>
+      <div className="mt-2 grid grid-cols-2 gap-4">
+        <img src={result.focus_zoom} alt="" className="mx-auto max-h-56 rounded border" />
+        <div
+          className="mx-auto h-56 w-56 rounded border bg-slate-100 overflow-hidden relative"
+          aria-hidden="true"
+        >
+          <img src={result.heatmap} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />
+        </div>
+      </div>
+
+      {/* 3. What this level looks like */}
+      <h3 className="mt-6 font-semibold text-slate-900">{t("ex.look")}</h3>
+      <p className="mt-1 text-sm text-slate-700">
+        {t("ex.lookText").replace("{level}", result.prediction)}
+      </p>
+      <div className="mt-3 flex flex-col sm:flex-row gap-5 items-center">
+        <RetinaIllustration severity={result.prediction} className="h-40 w-40 shrink-0" />
+        <div className="text-sm text-slate-700">
+          <p className="font-semibold">{t("ex.signs")}</p>
+          <p className="mt-1">{t(`sev.${result.prediction}.signs`)}</p>
+        </div>
+      </div>
+
+      {/* How to check */}
+      <div className="mt-6 bg-slate-50 rounded-lg p-4 text-sm text-slate-700">
+        <p className="font-semibold text-slate-900">{t("ex.checkTitle")}</p>
+        <ul className="mt-2 list-disc ml-5 space-y-1">
+          <li>{t("ex.check1")}</li>
+          <li>{t("ex.check2")}</li>
+          <li>{t("ex.check3")}</li>
+        </ul>
+      </div>
+
+      <p className="mt-4 text-xs text-slate-500">{t("ex.limit")}</p>
+    </section>
+  );
+}
+
 function Results() {
   const { t } = useLanguage();
   const { state } = useLocation();
   const { result: latest } = useAppState();
 
-  // An old screening opened from History, otherwise the latest result
   const fromHistory = Boolean(state?.fromHistory);
   const result = state?.result ?? latest;
 
@@ -98,6 +203,9 @@ function Results() {
           ))}
         </div>
       </div>
+
+      {/* New: evidence behind the result (only for fresh results) */}
+      {result.focus_zoom && <ExplanationPanel result={result} />}
 
       {result.low_confidence && (
         <div className="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm">
